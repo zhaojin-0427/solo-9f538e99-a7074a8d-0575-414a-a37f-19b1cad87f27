@@ -1,0 +1,209 @@
+{
+  "suite": "solo-capture-relay selfcheck",
+  "generated_at_ms": 1796889720962,
+  "duration_s": 20.29,
+  "environment": {
+    "cpu_quota_cores": 2.0,
+    "cpu_affinity_cores": 12,
+    "cgroup_throttled_usec": 4716750,
+    "python": "3.11.2",
+    "platform": "linux",
+    "mode_requested": "auto",
+    "mode": "direct"
+  },
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": 0
+  },
+  "perf": {
+    "upload_ms": 915.0,
+    "index_catchup_ms": 965.9,
+    "failures": [],
+    "latency_p50_ms": 19.79,
+    "latency_max_ms": 40.09,
+    "nsrc": 16,
+    "nper": 32,
+    "chunk_bytes": 262144,
+    "prefix": "perf897136948",
+    "zero_failures": true,
+    "digest_bad": [],
+    "digest_bad_count": 0,
+    "rss_peak_bytes": 32063488,
+    "rss_peak_mib": 30.58,
+    "relay_volume_bytes": 110114,
+    "relay_volume_mib": 0.11,
+    "upload_pass": false,
+    "index_pass": false,
+    "rss_pass": true,
+    "volume_pass": true,
+    "limit_ms": 300.0,
+    "wall_s": 1.2
+  },
+  "checks": [
+    {
+      "name": "01-health-and-process-accounting",
+      "ok": true,
+      "detail": "relay pid=1240 rss=23.0MiB tag=baseline-1.0.0; index pid=1238 cold pid=1239",
+      "duration_ms": 5.6,
+      "data": {
+        "relay_pid": 1240
+      }
+    },
+    {
+      "name": "02-validation-idempotency-conflict",
+      "ok": true,
+      "detail": "1B upload=200; replay byte-identical=True; 256KiB=200; bad digest=422/DIGEST_MISMATCH; correct seq3 after mismatch=200; gap seq3=422/SEQUENCE_GAP expected=2; seq zero=422/INVALID_SEQ; seq negative=422/INVALID_SEQ; seq non-numeric=422/INVALID_SEQ; empty=422/EMPTY_CHUNK; oversize=422/CHUNK_TOO_LARGE; conflict=409/CONTENT_CONFLICT; conflict-window original replay identical; json envelope=200; raw missing/empty source=422/422",
+      "duration_ms": 53.7,
+      "data": {
+        "cases": 15
+      }
+    },
+    {
+      "name": "03-ordered-dual-delivery",
+      "ok": true,
+      "detail": "40 mixed chunks uploaded in 342ms; both endpoints ordered+digest match",
+      "duration_ms": 343.6,
+      "data": {
+        "index": {
+          "sequences": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "count": 40
+        },
+        "cold": {
+          "sequences": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "count": 40
+        }
+      }
+    },
+    {
+      "name": "04b-block-resume-ordered-drain",
+      "ok": true,
+      "detail": "drained slow=None; stall={'index': [1, 2, 3, 4, 5, 6], 'cold': [1, 2, 3, 4, 5, 6]}",
+      "duration_ms": 0.0,
+      "data": {
+        "recon": {
+          "stall-src": {
+            "index": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "cold": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "04-block-pause-diagnostics",
+      "ok": true,
+      "detail": "snapshots=104 max_blocked=13 max_wait_ms=884 slow={None, 'cold-backup'} diag_max_ms=5.0 stall_statuses=[504, 504, 504, 504, 504, 504] blk=[504, 504, 504, 504, 504, 504, 504, 504, 504, 504, 504, 504] index_during=[1] hot_header=hotfix-block-1796889705 cold_earliest={'age_ms': 4366, 'backlog_bytes': 4096, 'seq': 1, 'source': 'blk-src1'} index_stall={'accepted_max_seq': 6, 'acked_seq': 1, 'backlog_bytes': 10240, 'earliest_unacked_seq': 2, 'pending_age_ms': 4466}",
+      "duration_ms": 5862.6,
+      "data": {
+        "max_blocked": 13,
+        "max_wait_ms": 884,
+        "diag_max_ms": 5.0,
+        "relay_pid": 1240,
+        "slow_seen": [
+          "cold-backup"
+        ]
+      }
+    },
+    {
+      "name": "05-code-hotfix-and-rollback",
+      "ok": true,
+      "detail": "pid stable=1240; code patch applied+rolled back; receipts preserved; states=True/True",
+      "duration_ms": 9.9,
+      "data": {
+        "pid": 1240
+      }
+    },
+    {
+      "name": "06-cold-stop-start-recovery",
+      "ok": true,
+      "detail": "cold pid 1239->1257; reachable-down=True; down-write statuses=[504, 504, 504, 504]; drain slow=None; relay pid unchanged=True",
+      "duration_ms": 5389.3,
+      "data": {
+        "old_cold_pid": 1239,
+        "new_cold_pid": 1257,
+        "statuses": [
+          504,
+          504,
+          504,
+          504
+        ]
+      }
+    },
+    {
+      "name": "07-perf-128mib-concurrency",
+      "ok": true,
+      "detail": "upload=915.0ms (bar 300.0) pass=False; index=965.9ms pass=False; failures=0; digest_bad=0; rss_peak=30.58MiB pass=True; relay_vol=0.11MiB pass=True; timing_required=False",
+      "duration_ms": 1171.2,
+      "data": {
+        "upload_ms": 915.0,
+        "index_catchup_ms": 965.9,
+        "failures": [],
+        "latency_p50_ms": 19.79,
+        "latency_max_ms": 40.09,
+        "nsrc": 16,
+        "nper": 32,
+        "chunk_bytes": 262144,
+        "prefix": "perf897136948",
+        "zero_failures": true,
+        "digest_bad": [],
+        "digest_bad_count": 0,
+        "rss_peak_bytes": 32063488,
+        "rss_peak_mib": 30.58,
+        "relay_volume_bytes": 110114,
+        "relay_volume_mib": 0.11,
+        "upload_pass": false,
+        "index_pass": false,
+        "rss_pass": true,
+        "volume_pass": true,
+        "limit_ms": 300.0,
+        "wall_s": 1.2
+      }
+    },
+    {
+      "name": "08-rollback-under-backlog",
+      "ok": true,
+      "detail": "statuses=[504, 504, 504, 504, 504, 504] code_hotfix=True hot=True backlog_seen=True sample_max_blocked=1 sample_max_cold_backlog=4096 pid 1240 stable=True drain=None states index=[1, 2, 3, 4, 5, 6] cold=[1, 2, 3, 4, 5, 6] relay_vol=0.106MiB new_request=True",
+      "duration_ms": 5837.2,
+      "data": {
+        "statuses": [
+          504,
+          504,
+          504,
+          504,
+          504,
+          504
+        ],
+        "pid": 1240,
+        "volume_bytes": 111170,
+        "code_hotfix": true,
+        "sample_max_blocked": 1
+      }
+    }
+  ]
+}

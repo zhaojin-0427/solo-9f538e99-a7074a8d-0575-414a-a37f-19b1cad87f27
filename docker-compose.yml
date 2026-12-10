@@ -1,0 +1,121 @@
+# Relay + two independent receivers (index and cold backup).
+#
+#   docker compose up -d --build
+#   docker compose ps
+#   bash scripts/selfcheck.sh --mode compose
+#
+# The relay is published on ${RELAY_PORT:-8080}.  The receivers stay on the
+# internal compose network (their admin/state APIs are reachable from the
+# relay and from the self-check via `docker compose exec` / port mappings if
+# needed).  For host-side self-checks that need to call the cold pause API
+# directly, the receiver ports are also published on 127.0.0.1.
+name: solo-capture-relay
+
+services:
+  index:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: solo-relay-image:latest
+    command:
+      - --role
+      - receiver
+      - --name
+      - index
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8081"
+      - --data-dir
+      - /data
+    environment:
+      RECEIVER_NAME: index
+      MALLOC_ARENA_MAX: "2"
+    volumes:
+      - index-data:/data
+    ports:
+      - "127.0.0.1:${INDEX_PORT:-8081}:8081"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8081/health',timeout=3); sys.exit(0 if r.status==200 else 1)"]
+      interval: 1s
+      timeout: 4s
+      retries: 60
+      start_period: 2s
+    restart: unless-stopped
+
+  cold:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: solo-relay-image:latest
+    command:
+      - --role
+      - receiver
+      - --name
+      - cold
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8082"
+      - --data-dir
+      - /data
+    environment:
+      RECEIVER_NAME: cold
+      MALLOC_ARENA_MAX: "2"
+    volumes:
+      - cold-data:/data
+    ports:
+      - "127.0.0.1:${COLD_PORT:-8082}:8082"
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8082/health',timeout=3); sys.exit(0 if r.status==200 else 1)"]
+      interval: 1s
+      timeout: 4s
+      retries: 60
+      start_period: 2s
+    restart: unless-stopped
+
+  relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: solo-relay-image:latest
+    command:
+      - --role
+      - relay
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --data-dir
+      - /data
+    environment:
+      RELAY_HOST: 0.0.0.0
+      RELAY_PORT: "8080"
+      DATA_DIR: /data
+      INDEX_URL: http://index:8081
+      COLD_URL: http://cold:8082
+      # The self-check drives short block deadlines; operators can raise this.
+      RELAY_BLOCK_WAIT_MS: "${RELAY_BLOCK_WAIT_MS:-15000}"
+      RELAY_ALLOW_CODE_PATCH: "1"
+      MALLOC_ARENA_MAX: "2"
+    volumes:
+      - relay-data:/data
+    ports:
+      - "${RELAY_PORT:-8080}:8080"
+    depends_on:
+      index:
+        condition: service_healthy
+      cold:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,sys; r=urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3); sys.exit(0 if r.status==200 else 1)"]
+      interval: 1s
+      timeout: 4s
+      retries: 60
+      start_period: 2s
+    restart: unless-stopped
+
+volumes:
+  relay-data:
+  index-data:
+  cold-data:
